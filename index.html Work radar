@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WorkRadar</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&family=Red+Hat+Text:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300..600,0..1&display=block" rel="stylesheet">
+<style>
+/* VOICE: calm operations console for a busy engineering manager (from the Google Stitch design).
+   IDEA: a morning brief - summary first, four status cards, then a ranked, explainable feed.
+   PICTURE: the four cards + ranked feed; item detail slides over from the right.
+   COLOUR and TYPE: deep teal primary on near-white surfaces, tonal pills for error/warning/success; Red Hat Text, Instrument Sans, Red Hat Mono.
+   LAYOUT: left navigation rail, sticky header with search, content max 1280px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#F8FAF9,#111414);--s0:light-dark(#FFFFFF,#191C1C);--s1:light-dark(#F2F4F4,#1D2020);--s2:light-dark(#EDEEEE,#282A2B);
+--on:light-dark(#191C1C,#E1E3E3);--onv:light-dark(#404849,#BFC8C9);--ol:light-dark(#BFC8C9,#404849);--div:light-dark(#EDEEEE,#282A2B);
+--pri:light-dark(#003A3E,#96D0D6);--onpri:light-dark(#FFFFFF,#00363A);--pric:light-dark(#0F5257,#0F5257);
+--sec:light-dark(#D0E7E9,#384D4F);--onsec:light-dark(#1F3436,#D0E7E9);
+--err:light-dark(#BA1A1A,#FFB4AB);--errc:light-dark(#FFDAD6,#93000A);--onerrc:light-dark(#93000A,#FFDAD6);
+--warn:light-dark(#8F4700,#FFB86B);--warnc:light-dark(#FFE8D1,#5C2D00);--onwarnc:light-dark(#5C2D00,#FFE8D1);
+--ok:light-dark(#146C43,#6FD8A2);--okc:light-dark(#D1F2E1,#0B462B);--onokc:light-dark(#0B462B,#D1F2E1);
+--head:"Red Hat Text",system-ui,sans-serif;--body:"Instrument Sans",system-ui,sans-serif;--mono:"Red Hat Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--on);font:14px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:inherit}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.ms{font-family:"Material Symbols Outlined";font-weight:400;font-style:normal;font-size:18px;line-height:1;display:inline-block;width:1em;height:1em;overflow:hidden;white-space:nowrap;direction:ltr;vertical-align:middle;-webkit-font-feature-settings:"liga";font-feature-settings:"liga";flex:none}
+.fill{font-variation-settings:"FILL" 1}
+.mono{font-family:var(--mono);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.muted{color:var(--onv)}
+.app{display:flex;min-height:100vh}
+.rail{width:240px;flex:none;background:var(--s0);border-right:1px solid var(--ol);padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:4px 8px 0;text-decoration:none}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--pri);color:var(--onpri);display:grid;place-items:center}
+.brand b{font:600 18px/1 var(--head);display:block}
+.squad{background:var(--s1);border:1px solid var(--ol);border-radius:8px;padding:8px 10px;margin-top:20px}
+.squad .lbl{font-size:11px;font-weight:600;letter-spacing:.3px;color:var(--onv);margin:0}
+.squad .nm{font-weight:600;font-size:13px;margin:4px 0 0}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:20px}
+.nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;min-height:40px;border-radius:8px;text-decoration:none;color:var(--onv);font-weight:500}
+.nav a span.l{display:flex;align-items:center;gap:8px}
+.nav a:hover{background:var(--s1);color:var(--on)}
+.nav a[aria-current=page]{background:var(--sec);color:var(--onsec)}
+.cnt{font:500 11px var(--mono);padding:1px 6px;border-radius:999px;background:var(--s2);color:var(--onv)}
+.cnt.w{background:var(--warnc);color:var(--onwarnc)}
+.sources{border-top:1px solid var(--div);padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.sources li{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--onv);gap:6px}
+.sources ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.demo{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.demo button{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--ol);background:var(--s0);color:var(--onv);min-height:30px}
+.demo button[aria-pressed=true]{background:var(--sec);color:var(--onsec);border-color:var(--pri)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.hdr{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--ol);padding:16px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px}
+.hdr h1{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.25px}
+.hdr p{margin:2px 0 0;font-size:13px;color:var(--onv)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sbar{display:flex;align-items:center;width:320px;max-width:100%;background:var(--s1);border:1px solid var(--ol);border-radius:8px;padding:0 6px 0 14px}
+.sbar:focus-within{border-color:var(--pri);background:var(--s0)}
+.sbar input{flex:1;border:0;background:transparent;padding:9px 0;font-size:14px;outline:0}
+.sbar button{border:0;background:transparent;color:var(--onv);width:36px;height:36px;display:grid;place-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:8px 16px;min-height:38px;border-radius:8px;border:1px solid var(--ol);background:var(--s0);color:var(--on);font-weight:500;font-size:14px;text-decoration:none;transition:background .1s ease-out}
+.btn:hover{background:var(--s1)}
+.btn.pri{background:var(--pri);color:var(--onpri);border-color:var(--pri)}.btn.pri:hover{background:var(--pric);color:#fff}
+.btn.sm{padding:5px 10px;min-height:32px;font-size:12px}
+.btn .ms{color:inherit}
+.btn:disabled{opacity:.6;cursor:default}
+.wrap{max-width:1280px;width:100%;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:32px}
+.card{background:var(--s0);border:1px solid var(--ol);border-radius:12px}
+.banner{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--errc);color:var(--onerrc);border-radius:12px;padding:12px 16px}
+.banner.on{display:flex}
+.summary{padding:24px;display:flex;flex-direction:column;gap:16px}
+.row-between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.iconchip{width:28px;height:28px;border-radius:8px;background:var(--sec);color:var(--onsec);display:grid;place-items:center}
+.iconchip .ms{font-size:16px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.pill.mono{font-family:var(--mono)}
+.t-n{background:var(--s2);color:var(--onv)}.t-p{background:var(--sec);color:var(--pri)}.t-e{background:var(--errc);color:var(--onerrc)}.t-w{background:var(--warnc);color:var(--onwarnc)}.t-o{background:var(--okc);color:var(--onokc)}
+.sumtxt{font-size:16px;line-height:24px;max-width:72ch;margin:0;white-space:pre-line;text-wrap:pretty}
+.thumbs{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--onv)}
+.ib{width:32px;height:32px;border-radius:8px;border:0;background:transparent;color:var(--onv);display:grid;place-items:center}
+.ib:hover{background:var(--s1);color:var(--pri)}.ib.up{background:var(--sec);color:var(--pri)}.ib.down{background:var(--errc);color:var(--err)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.sc{padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.sc header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.sc h3{font-size:15px;line-height:22px;font-weight:600}
+.sc header p{margin:0;font-size:13px;color:var(--onv)}
+.sc ul{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.sc li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.sc li a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.sc li a:hover{text-decoration:underline}
+.sc li .mono{font-size:11px;color:var(--onv);flex:none}
+.link{background:none;border:0;padding:0;color:var(--pri);font-weight:500;font-size:12px;text-align:left;text-decoration:none}
+.link:hover{text-decoration:underline}
+.feedhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.feedhead h2{font-size:20px;line-height:26px;font-weight:600}
+.feedhead p{margin:0;font-size:13px;color:var(--onv)}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:5px 14px;min-height:32px;border-radius:999px;border:1px solid var(--ol);background:var(--s0);color:var(--onv);font-size:12px;font-weight:500}
+.chip:hover{background:var(--s1)}
+.chip[aria-pressed=true]{background:var(--sec);border-color:var(--pri);color:var(--onsec)}
+.feed>article{padding:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;border-top:1px solid var(--div);transition:background .1s ease-out}
+.feed>article:first-child{border-top:0}
+.feed>article:hover{background:var(--s1)}
+.fi{display:flex;gap:16px;align-items:flex-start;flex:1 1 420px;cursor:pointer;text-decoration:none}
+.rank{width:26px;flex:none;color:var(--onv);padding-top:2px}
+.fmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--onv)}
+.ftitle{font-size:15px;line-height:22px;font-weight:600;margin:4px 0 6px;font-family:var(--body);text-wrap:pretty}
+.badges{display:flex;flex-wrap:wrap;gap:4px}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:var(--s1);border:1px solid var(--ol);font:500 11px var(--mono);color:var(--onv)}
+.badge .ms{font-size:13px}
+.facts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.empty{padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.empty .ms{font-size:30px;color:var(--ok)}
+.empty h3{font-size:18px;font-weight:600}
+.empty p{margin:0 0 6px;max-width:46ch;color:var(--onv)}
+.empty.err .ms{color:var(--err)}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,180px));gap:8px}
+.sgrid input,.sgrid select{min-height:44px;border-radius:8px;border:1px solid var(--ol);background:var(--s0);padding:8px 12px;font-size:16px;width:100%}
+.sgrid input:focus,.sgrid select:focus{border-color:var(--pri);outline:0}
+.scrim{position:fixed;inset:0;z-index:40;background:rgba(46,49,49,.3);display:flex;justify-content:flex-end;opacity:0;pointer-events:none;transition:opacity .15s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{width:100%;max-width:520px;height:100%;background:var(--s0);border-left:1px solid var(--ol);display:flex;flex-direction:column;transform:translateX(30px);transition:transform .2s cubic-bezier(.2,0,0,1)}
+.scrim.on .drawer{transform:none}
+.dbody{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:24px}
+.dtop{display:flex;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--div)}
+.dtop h2{font-size:20px;line-height:26px;font-weight:600;margin:6px 0 4px}
+.why{background:var(--s1);border:1px solid var(--ol);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.why .lbl{display:flex;align-items:center;gap:4px;color:var(--pri);font-size:12px;font-weight:500}
+.why p{margin:0;font-size:14px}
+.ai{border-top:1px dashed var(--ol);padding-top:8px;white-space:pre-line;display:none}
+.ai.on{display:block}
+.sub{font-size:13px;font-weight:600;color:var(--onv);margin:0 0 8px}
+.srcs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.srcs a{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--s1);border:1px solid var(--ol);text-decoration:none;font-size:13px}
+.srcs a span.l{display:flex;align-items:center;gap:6px;min-width:0}
+.srcs a .ms{color:var(--pri);font-size:16px}
+.srcs a b{color:var(--pri);font-weight:500;font-size:12px;flex:none}
+.tl{list-style:none;margin:0;padding:0 0 0 16px;border-left:1px solid var(--ol);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--onv)}
+.tl time{font-family:var(--mono);font-size:11px;margin-right:6px}
+.dfoot{padding:16px 24px;border-top:1px solid var(--div);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+dialog{border:0;border-radius:16px;padding:0;background:var(--s0);color:var(--on);width:min(400px,92vw);box-shadow:0 16px 48px rgba(0,0,0,.28)}
+dialog::backdrop{background:rgba(46,49,49,.4)}
+.dlg{padding:20px}.dlg h2{font-size:18px;font-weight:600;margin-bottom:12px}
+.opt{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:10px 12px;min-height:44px;border-radius:8px;border:1px solid var(--ol);background:var(--s0);margin-bottom:6px;font-size:14px}
+.opt:hover{background:var(--s1)}.opt[aria-current]{border-color:var(--pri);background:var(--sec)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,100px);background:light-dark(#2E3131,#E1E3E3);color:light-dark(#EFF1F1,#2E3131);padding:8px 8px 8px 16px;border-radius:8px;display:flex;gap:12px;align-items:center;z-index:60;transition:transform .2s;max-width:92vw;font-size:14px}
+.toast:not(.on){visibility:hidden}.toast.on{transform:translate(-50%,0)}
+.toast button{background:transparent;border:0;color:light-dark(#96D0D6,#2B676C);font-weight:600;padding:6px 10px;min-height:32px}
+
+.fab{position:fixed;right:20px;bottom:20px;z-index:35;display:flex;align-items:center;gap:8px;padding:12px 18px 12px 14px;border-radius:999px;border:0;background:var(--pri);color:var(--onpri);font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,58,62,.3)}
+.fab:hover{background:var(--pric);color:#fff}
+.agent{position:fixed;right:20px;bottom:20px;z-index:50;width:min(400px,calc(100vw - 24px));height:min(580px,calc(100vh - 40px));background:var(--s0);border:1px solid var(--ol);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden}
+.agent.on{display:flex}
+.ahead{display:flex;align-items:center;gap:10px;padding:14px 12px 14px 16px;border-bottom:1px solid var(--div)}
+.ahead h2{font-size:16px;font-weight:600;line-height:1.2}
+.ahead p{margin:0;font-size:12px;color:var(--onv)}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--pri);color:var(--onpri);border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--s1);border:1px solid var(--ol);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;background:var(--okc);color:var(--onokc);font-size:12px;padding:4px 10px;border-radius:999px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+.sugg button{font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid var(--ol);background:var(--s0);color:var(--onv);min-height:32px}
+.sugg button:hover{background:var(--sec);color:var(--onsec);border-color:var(--pri)}
+.aform{display:flex;gap:8px;padding:12px;border-top:1px solid var(--div)}
+.aform input{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--ol);background:var(--s1);padding:8px 12px;font-size:16px;outline:0}
+.aform input:focus{border-color:var(--pri);background:var(--s0)}
+.aform button{width:44px;height:44px;border-radius:10px;border:0;background:var(--pri);color:var(--onpri);display:grid;place-items:center}
+.aform button:disabled{opacity:.5}
+@media(max-width:640px){.fab span.t{display:none}.fab{padding:14px}.agent{right:12px;bottom:12px}}
+@media (prefers-reduced-motion:reduce){.drawer,.scrim,.toast{transition:none}}
+@media(max-width:1200px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.app{flex-direction:column}.rail{width:100%;height:auto;position:static;border-right:0;border-bottom:1px solid var(--ol);gap:12px}.rail .squad,.sources{display:none}.nav{flex-direction:row;overflow-x:auto;margin-top:12px}.nav a{flex:none}.sgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sgrid input{grid-column:1/-1}}
+@media(max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}.hdr,.wrap{padding-inline:16px}.sbar{width:100%}.facts{width:100%;justify-content:flex-end}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="rail">
+  <div>
+    <a class="brand" href="#dashboard"><span class="logo"><span class="ms">radar</span></span><span><b>WorkRadar</b><span class="mono muted" style="font-size:11px">Morning brief</span></span></a>
+    <div class="squad"><p class="lbl">Active squad</p><p class="nm">Payments &amp; Checkout</p><p class="muted" style="margin:0;font-size:13px" id="squadMeta"></p></div>
+    <nav class="nav" aria-label="Primary navigation">
+      <a href="#dashboard" data-nav="dashboard"><span class="l"><span class="ms fill">today</span>Morning brief</span></a>
+      <a href="#feed" data-nav="feed"><span class="l"><span class="ms">format_list_numbered</span>Priority feed</span><span class="cnt" id="navFeed"></span></a>
+      <a href="#blocked" data-nav="blocked"><span class="l"><span class="ms">block</span>Blocked people</span><span class="cnt w" id="navBlocked"></span></a>
+      <a href="#search" data-nav="search"><span class="l"><span class="ms">search</span>Search</span></a>
+    </nav>
+  </div>
+  <div class="sources">
+    <div class="row-between"><span style="font-size:12px;font-weight:500" class="muted">Connected sources</span><span class="mono muted" style="font-size:11px" id="syncTime">9:12 AM</span></div>
+    <ul id="srcList"></ul>
+    <div style="margin-top:10px;font-size:12px" class="muted">Preview states</div>
+    <div class="demo"><button data-mode="normal" aria-pressed="true">Normal</button><button data-mode="error" aria-pressed="false">Sync error</button><button data-mode="clear" aria-pressed="false">All clear</button><button id="reset">Reset data</button></div>
+    <p class="muted" style="font-size:11px;margin:6px 0 0">Sample data for one team.</p>
+  </div>
+</aside>
+<div class="main">
+  <header class="hdr">
+    <div><h1 id="hTitle">Good morning, Priya</h1><p id="hSub"></p></div>
+    <div class="tools">
+      <form class="sbar" id="gSearch" role="search"><input type="search" id="gq" aria-label="Search items, people, or ticket keys" placeholder="Search PRs, tickets, people, or Slack..."><button type="submit" aria-label="Search"><span class="ms">search</span></button></form>
+      <button class="btn" id="refresh"><span class="ms" style="color:var(--pri)">refresh</span><span id="refreshTxt">Refresh brief</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="banner" id="banner" role="alert"><span class="ms">sync_problem</span><strong>Couldn't sync Jira.</strong><span>Showing Jira data from 2 hours ago. Slack, GitHub and Gmail are current.</span><button class="btn sm" id="retry" style="margin-left:auto">Retry sync</button></div>
+    <div id="view" style="display:flex;flex-direction:column;gap:32px"></div>
+  </main>
+</div>
+</div>
+
+<div class="scrim" id="scrim" role="dialog" aria-modal="true" aria-labelledby="dTitle"><div class="drawer" id="drawer"></div></div>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<button class="fab" id="fab" aria-label="Open Ask WorkRadar assistant" aria-expanded="false"><span class="ms fill">auto_awesome</span><span class="t">Ask WorkRadar</span></button>
+<section class="agent" id="agent" aria-label="Ask WorkRadar assistant">
+  <div class="ahead"><span class="iconchip"><span class="ms">auto_awesome</span></span><div style="flex:1"><h2>Ask WorkRadar</h2><p id="agentMode">AI assistant for your team's work</p></div><button class="ib" id="agentClose" aria-label="Close assistant"><span class="ms">close</span></button></div>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <form class="aform" id="aform"><input id="ain" autocomplete="off" placeholder="Ask about blockers, PRs, people..." aria-label="Message Ask WorkRadar"><button type="submit" id="asend" aria-label="Send"><span class="ms">send</span></button></form>
+</section>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const ME='u0';
+const TEAM={u0:{n:'Priya Sharma',r:'You'},u1:{n:'Ravi Kumar',r:'Backend'},u2:{n:'Ananya Rao',r:'Frontend'},u3:{n:'Dev Patel',r:'Backend'},u4:{n:'Sara Thomas',r:'QA'},u5:{n:'Karan Mehta',r:'DevOps'},u6:{n:'Neha Iyer',r:'Mobile'},u7:{n:'Lucas Fernandes',r:'Frontend'},u8:{n:'Aisha Khan',r:'Data'}};
+const SRC={slack:'Slack',jira:'Jira',github:'GitHub',email:'Gmail'};
+const ICON={slack:'chat',jira:'task_alt',github:'code',email:'mail'};
+const BASE=[
+{id:1,src:'github',title:'PR #482: Refund retry logic for failed UPI payments',owner:'u1',status:'review',due:0,age:72,sev:'P1',blk:'Waiting on review for 3 days',links:[2,3],body:'Adds exponential retry for UPI refund calls that time out at the gateway. Two approvals required; none yet. Fixes PAY-1291.'},
+{id:2,src:'jira',title:'PAY-1291 Refunds fail silently on UPI timeout',owner:'u1',status:'blocked',due:0,age:96,sev:'P1',blk:'Needs PR #482 merged',links:[1,3,4],body:'About 140 refunds since Tuesday are stuck in "pending". Customer support has 23 open tickets linked to this issue.'},
+{id:3,src:'slack',title:'#payments-oncall: Customer refunds stuck since Tuesday',owner:'u1',status:'open',age:20,you:1,links:[1,2],body:'Ravi: "@Priya can we get a second reviewer on #482 today? Support is getting hammered."'},
+{id:4,src:'email',title:'Acme Corp escalation: delayed refunds',owner:'u0',status:'open',due:0,age:5,you:1,sev:'P1',links:[2],body:'Acme\'s finance lead asks for an ETA on 18 delayed refunds by end of day and a call tomorrow.'},
+{id:5,src:'github',title:'Build failing on main: payments-service integration tests',owner:'u5',status:'open',age:3,ci:1,sev:'P1',links:[13],body:'3 consecutive failed runs on main since 9:12 am. Failing step: integration-tests (db connection timeout).'},
+{id:6,src:'jira',title:'OPS-311 Rotate expiring TLS certs (expire Dec 2)',owner:'u5',status:'open',due:2,age:48,sev:'P2',body:'Certificates for api.pay and webhooks.pay expire on Dec 2. Rotation runbook is ready.'},
+{id:7,src:'jira',title:'MOB-207 iOS checkout crash on Apple Pay cancel',owner:'u6',status:'blocked',due:1,age:50,sev:'P1',blk:'Waiting on refund API contract from Dev',links:[8,17],body:'Crash rate 0.8% of iOS checkouts. Fix depends on the new error codes in the refund API.'},
+{id:8,src:'slack',title:'#mobile: Need final refund API contract',owner:'u6',status:'open',age:26,links:[7],body:'Neha: "Still blocked on the API contract for MOB-207. @Dev any update?" No reply yet.'},
+{id:9,src:'github',title:'PR #477: Dashboard filters redesign',owner:'u2',status:'review',due:3,age:30,body:'New filter bar for the merchant dashboard. 1 approval, 4 comments to resolve.'},
+{id:10,src:'jira',title:'WEB-540 Accessibility fixes for checkout form',owner:'u7',status:'open',due:1,age:40,sev:'P2',body:'Labels, focus order and error messages for the card form. Needed for the v2.4 release.'},
+{id:11,src:'email',title:'Security review: SOC 2 evidence due Friday',owner:'u0',status:'open',due:4,age:22,you:1,sev:'P2',body:'Compliance needs access-review screenshots and the on-call policy for the payments team.'},
+{id:12,src:'jira',title:'QA-88 Regression suite for v2.4 release',owner:'u4',status:'blocked',due:1,age:30,sev:'P2',blk:'Staging environment is down',links:[13,20],body:'186 of 240 cases run. Remaining cases need staging-2, which is down.'},
+{id:13,src:'slack',title:'#infra: staging-2 database out of disk',owner:'u5',status:'open',age:6,sev:'P1',links:[12,5],body:'Karan: "staging-2 Postgres volume at 100%. Expanding now, ETA 2 hours."'},
+{id:14,src:'jira',title:'DATA-62 Weekly revenue report off by 3%',owner:'u8',status:'open',due:2,age:28,sev:'P2',body:'Refunds are double-counted in the weekly revenue report since the ledger change.'},
+{id:15,src:'slack',title:'DM from Aisha: approve data warehouse access',owner:'u8',status:'blocked',age:26,you:1,blk:'Waiting on your approval',body:'Aisha: "Hi Priya, can you approve my read access to the finance schema? Blocking DATA-62."'},
+{id:16,src:'github',title:'PR #469: Migrate ledger to Postgres 16',owner:'u3',status:'review',due:5,age:120,blk:'No reviewer assigned for 5 days',body:'Schema migration plus dual-write for two weeks. Large PR (1,840 lines).'},
+{id:17,src:'jira',title:'PAY-1302 Add idempotency keys to payout API',owner:'u3',status:'open',due:6,age:10,links:[7],body:'Also defines the new error codes the mobile team is waiting for.'},
+{id:18,src:'email',title:'Recruiting: 2 interview feedback forms pending',owner:'u0',status:'open',due:0,age:30,you:1,body:'Feedback for the Senior Backend candidates (interviews on Thursday) is due today.'},
+{id:19,src:'jira',title:'WEB-551 Update pricing page copy',owner:'u7',status:'open',due:7,age:12,sev:'P3',body:'Marketing copy changes for the new plan names.'},
+{id:20,src:'slack',title:'#releases: v2.4 go/no-go tomorrow 11 am',owner:'u0',status:'open',due:1,age:4,you:1,links:[12,10],body:'Release manager asks each EM to confirm readiness. Regression (QA-88) and a11y fixes (WEB-540) still open.'},
+{id:21,src:'github',title:'PR #485: Fix flaky login test',owner:'u4',status:'review',due:2,age:8,body:'Replaces a fixed sleep with a wait-for-selector. 1 approval.'},
+{id:22,src:'jira',title:'MOB-212 Android dark mode polish',owner:'u6',status:'open',due:9,age:50,sev:'P3',body:'Contrast fixes on 6 screens.'},
+{id:23,src:'email',title:'Vendor: Twilio contract renewal quote',owner:'u0',status:'open',due:8,age:60,sev:'P3',body:'Renewal quote attached, 12% higher than last year. Reply needed before Dec 10.'},
+{id:24,src:'jira',title:'DATA-70 Churn dashboard v1',owner:'u8',status:'open',due:10,age:30,sev:'P3',body:'First version for the growth team review.'},
+{id:25,src:'github',title:'PR #480 merged: Faster invoice PDF generation',owner:'u2',status:'done',age:6,body:'Invoice PDFs now render in 0.9 s instead of 3.1 s.'},
+{id:26,src:'jira',title:'PAY-1288 closed: Duplicate payout emails',owner:'u3',status:'done',age:4,body:'Root cause was a retried webhook. Fixed and verified.'},
+{id:27,src:'github',title:'Deployed web v2.3.4 to production',owner:'u5',status:'done',age:3,body:'Includes 7 bug fixes. No errors after 2 hours.'},
+{id:28,src:'jira',title:'QA-85 Smoke tests passed on v2.4 RC1',owner:'u4',status:'done',age:7,body:'42 of 42 smoke tests passed.'},
+{id:29,src:'email',title:'Globex confirmed the payout fix works',owner:'u1',status:'done',age:2,body:'Globex finance confirmed payouts arrived on time today.'},
+{id:30,src:'slack',title:'#design: New onboarding mocks shared',owner:'u7',status:'done',age:5,body:'Lucas shared v2 onboarding mocks for feedback by Wednesday.'}
+];
+
+let over={};try{over=JSON.parse(localStorage.getItem('wr-v2')||'{}')}catch(e){over={}}
+let mode='normal',lastUndo=null,aiBrief=null,feedF='all',lastBase='dashboard',vote=0,q={text:'',person:'',src:'',status:''},sampleFn=null;
+const save=()=>{try{localStorage.setItem('wr-v2',JSON.stringify(over))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const item=id=>{const b=BASE.find(x=>x.id===id);return b?{...b,...(over[id]||{})}:null};
+const all=()=>BASE.map(b=>item(b.id));
+const snoozed=i=>i.snooze&&i.snooze>Date.now();
+const live=i=>i.status!=='done'&&!snoozed(i)&&mode!=='clear';
+const ago=h=>h<1?'now':h<24?Math.round(h)+'h':Math.round(h/24)+'d';
+const dueTxt=d=>d==null?'No due date':d<0?'Overdue':d===0?'Due today':d===1?'Due tomorrow':'Due in '+d+' days';
+const KEYRE=/^(PR #\d+(?: merged)?|[A-Z]+-\d+(?: closed)?|#[a-z-]+)(?::)?\s*/;
+const keyOf=i=>{const m=i.title.match(KEYRE);return m?m[1].replace(/ (merged|closed)$/,''):SRC[i.src]};
+const short=i=>{const t=i.title.replace(KEYRE,'');return /^[a-z][A-Z]/.test(t)?t:t.charAt(0).toUpperCase()+t.slice(1)};
+
+function score(i){
+  let s=0;const r=[];
+  if(i.sev==='P1'){s+=25;r.push(['P1 severity',25])}else if(i.sev==='P2'){s+=10;r.push(['P2 severity',10])}
+  if(i.ci){s+=20;r.push(['Build failing on main',20])}
+  if(i.status==='blocked'||i.blk){const v=25+Math.min(15,Math.round(i.age/24*5));s+=v;r.push([i.blk||'Blocked',v])}
+  if(i.due!=null){if(i.due<0){s+=30;r.push(['Overdue',30])}else if(i.due===0){s+=20;r.push(['Due today',20])}else if(i.due===1){s+=10;r.push(['Due tomorrow',10])}}
+  if(i.you){s+=15;r.push(['Waiting on you',15])}
+  r.sort((a,b)=>b[1]-a[1]);
+  return {s:Math.min(100,s),r};
+}
+const withScore=i=>({...i,...score(i)});
+const ranked=()=>all().filter(live).map(withScore).sort((a,b)=>b.s-a.s);
+const needsYou=i=>i.you||i.owner===ME;
+const isBlocked=i=>i.status==='blocked'||!!i.blk;
+const happened=()=>all().filter(i=>i.status==='done'&&mode!=='clear').sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)||a.age-b.age);
+const reason=i=>i.r&&i.r.length?i.r[0][0]:'Team update';
+function tone(i){const t=reason(i);if(/P1|Build|Overdue/.test(t))return 't-e';if(i.blk||/Waiting|Blocked/.test(t))return 't-w';return 't-n'}
+const srcSet=i=>[...new Set([i.src,...(i.links||[]).map(item).filter(Boolean).map(l=>l.src)])];
+
+function feedRow(i,n,acts=true){
+  return `<article><a class="fi" href="#item-${i.id}"><span class="mono rank">#${n}</span><div style="flex:1;min-width:0">
+   <div class="fmeta"><span class="pill ${tone(i)}">${esc(reason(i))}</span><span class="mono">${esc(keyOf(i))}</span><span>· ${esc(TEAM[i.owner].n)}</span><span class="mono">· ${ago(i.age)}</span>${snoozed(i)?'<span class="pill t-n">Snoozed</span>':''}${i.status==='done'?'<span class="pill t-o">Done</span>':''}</div>
+   <h3 class="ftitle">${esc(short(i))}</h3>
+   <div class="badges">${srcSet(i).map(s=>`<span class="badge"><span class="ms">${ICON[s]}</span>${SRC[s]}</span>`).join('')}</div></div></a>
+   <div class="facts"><span class="mono muted" title="Priority score" style="margin-right:6px">${i.s}</span>${acts&&i.status!=='done'?`<button class="btn sm" data-act="assign" data-id="${i.id}">Assign</button><button class="btn sm muted" data-act="snooze" data-id="${i.id}">Snooze</button><button class="btn sm pri" data-act="done" data-id="${i.id}">Mark done</button>`:''}</div></article>`;
+}
+const emptyBox=(icon,title,msg,cta='',err)=>`<div class="empty${err?' err':''}"><span class="ms">${icon}</span><h3>${title}</h3><p>${msg}</p>${cta}</div>`;
+
+function feedSection(limit){
+  const r=ranked();
+  const list=r.filter(i=>feedF==='all'||(feedF==='attention'?needsYou(i):feedF==='blocked'?isBlocked(i):i.src===feedF));
+  const shown=limit?list.slice(0,limit):list;
+  const chip=(k,l)=>`<button class="chip" data-feed="${k}" aria-pressed="${feedF===k}">${l}</button>`;
+  return `<section><div class="feedhead"><div><h2>Priority feed</h2><p>Ranked across Slack, Jira, GitHub, and Gmail with explainable reasons</p></div>
+  <div class="chips" role="group" aria-label="Feed filters">${chip('all','All ('+r.length+')')}${chip('blocked','Blocked')}${chip('attention','Needs attention')}${chip('github','GitHub')}${chip('jira','Jira')}${chip('slack','Slack')}${chip('email','Gmail')}</div></div>
+  <div class="card feed">${shown.length?shown.map((i,k)=>feedRow(i,k+1)).join(''):(mode==='clear'?emptyBox('check_circle','All clear','Nothing needs action right now. New blockers, failing builds and direct asks will show up here first.'):emptyBox('filter_alt_off','All clear for this filter','No open items match this filter across Slack, Jira, GitHub, and Gmail.','<button class="btn sm" data-feed="all">Reset filters</button>'))}</div>
+  ${limit&&list.length>limit?`<p style="margin:12px 0 0"><a class="link" href="#feed">See all ${list.length} items in the feed</a></p>`:''}</section>`;
+}
+
+function quickBrief(){
+  const r=ranked(),b=r.filter(isBlocked),y=r.filter(needsYou),h=happened();
+  if(!r.length)return 'All clear. No blockers, no failing builds, and nothing waiting on your reply this morning.';
+  const top=r[0],names=[...new Set(b.map(i=>TEAM[i.owner].n.split(' ')[0]))];
+  const yb=y.filter(i=>i.owner!==ME)[0];
+  return `${short(top)} (${keyOf(top)}) is the top priority: ${/^[A-Z][a-z]/.test(reason(top))?reason(top).charAt(0).toLowerCase()+reason(top).slice(1):reason(top)}, owned by ${TEAM[top.owner].n}. ${names.length} ${names.length===1?'person is':'people are'} blocked (${names.join(', ')}), and ${y.length} items are waiting on you${yb?`, including ${short(yb)}`:''}. Since yesterday the team closed ${h.length} items. Your fastest win: get a reviewer on ${keyOf(top)} before 10:00 AM.`;
+}
+
+function dashboard(){
+  const r=ranked(),y=r.filter(needsYou),b=r.filter(isBlocked),h=happened();
+  const people={};b.forEach(i=>{(people[i.owner]=people[i.owner]||[]).push(i)});
+  const pc=Object.keys(people).length;
+  const li=(i,right,cls='')=>`<li><a href="#item-${i.id}" title="${esc(i.title)}">${esc(right===null?TEAM[i.owner].n+' · '+keyOf(i):short(i))}</a><span class="mono ${cls}">${esc(right===null?ago(i.age):right)}</span></li>`;
+  const card=(t,sub,n,pt,rows,btn)=>`<article class="card sc"><div><header><div><h3>${t}</h3><p>${sub}</p></div><span class="pill mono ${pt}">${n}</span></header>${rows?`<ul>${rows}</ul>`:`<p class="muted" style="font-size:13px;margin:10px 0 0">Nothing here right now.</p>`}</div>${btn}</article>`;
+  V.innerHTML=`<section class="card summary"><div class="row-between"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="iconchip"><span class="ms">auto_awesome</span></span><h2 style="font-size:18px;font-weight:600">AI daily summary</h2><span class="pill mono t-n" id="sumTag">${aiBrief?'Written by Claude':'Quick summary · Synced 9:12 AM'}</span></div>
+   <div class="thumbs"><span>Helpful?</span><button class="ib ${vote===1?'up':''}" id="up" aria-label="Mark summary helpful"><span class="ms">thumb_up</span></button><button class="ib ${vote===-1?'down':''}" id="down" aria-label="Mark summary not helpful"><span class="ms">thumb_down</span></button></div></div>
+   <p class="sumtxt" id="sumTxt">${esc(aiBrief||quickBrief())}</p></section>
+  ${mode==='clear'?`<section class="card">${emptyBox('check_circle','All clear today','No blockers, no failing builds and nothing waiting on your reply. WorkRadar will flag anything new as it arrives.','<a class="btn sm" href="#search">Search past work</a>')}</section>`:`
+  <section class="cards" aria-label="Morning overview cards">
+   ${card('Top work today','Highest-impact work',Math.min(5,r.length),'t-p',r.slice(0,3).map(i=>li(i,keyOf(i))).join(''),`<a class="link" href="#feed" data-go="all">View all ${r.length} in feed</a>`)}
+   ${card('What happened','Since yesterday 5:00 PM',h.length,'t-o',h.slice(0,3).map(i=>li(i,i.doneAt?'now':ago(i.age)+' ago')).join(''),`<a class="link" href="#search" data-go="done">See all recent changes</a>`)}
+   ${card('Needs attention','Direct asks & escalations',y.length,'t-e',y.slice(0,3).map(i=>li(i,SRC[i.src])).join(''),`<a class="link" href="#feed" data-go="attention">Show ${y.length} items needing you</a>`)}
+   ${card('Who is blocked','People waiting on unblocking',pc,'t-w',Object.values(people).slice(0,3).map(its=>li(its[0],null,'').replace('class="mono "','class="mono" style="color:var(--warn)"')).join(''),`<a class="link" href="#blocked">Focus blocked items</a>`)}
+  </section>
+  ${feedSection(8)}`}`;
+  document.getElementById('up').onclick=()=>{vote=vote===1?0:1;toast(vote?'Thanks, noted as helpful':'Feedback cleared',false);dashboard()};
+  document.getElementById('down').onclick=()=>{vote=vote===-1?0:-1;toast(vote?'Thanks, we will improve the summary':'Feedback cleared',false);dashboard()};
+}
+
+function blockedView(){
+  const b=ranked().filter(isBlocked);const people={};b.forEach(i=>{(people[i.owner]=people[i.owner]||[]).push(i)});
+  V.innerHTML=Object.keys(people).length?Object.entries(people).map(([u,its])=>`<section><div class="feedhead"><div><h2>${esc(TEAM[u].n)}</h2><p>${TEAM[u].r} · blocked ${ago(Math.max(...its.map(i=>i.age)))} on ${its.length} item${its.length>1?'s':''}</p></div></div><div class="card feed">${its.map((i,k)=>feedRow(i,k+1)).join('')}</div></section>`).join(''):`<section class="card">${emptyBox('check_circle','Nobody is blocked','Every open item has what it needs to move.')}</section>`;
+}
+
+function search(){
+  V.innerHTML=`<section><div class="sgrid"><input type="search" id="qText" placeholder="Try refund, staging, Ravi, PR #469" value="${esc(q.text)}" aria-label="Search work items">
+  <select id="qPerson" aria-label="Person"><option value="">Anyone</option>${Object.entries(TEAM).map(([k,v])=>`<option value="${k}" ${q.person===k?'selected':''}>${esc(v.n)}</option>`).join('')}</select>
+  <select id="qSrc" aria-label="Source"><option value="">Any source</option>${Object.entries(SRC).map(([k,v])=>`<option value="${k}" ${q.src===k?'selected':''}>${v}</option>`).join('')}</select>
+  <select id="qStatus" aria-label="Status"><option value="">Any status</option>${[['open','Open'],['blocked','Blocked'],['review','In review'],['done','Done']].map(([k,v])=>`<option value="${k}" ${q.status===k?'selected':''}>${v}</option>`).join('')}</select></div>
+  <p class="muted" id="qCount" style="margin:16px 0 8px;font-size:13px"></p><div class="card feed" id="results"></div></section>`;
+  const qt=document.getElementById('qText'),qp=document.getElementById('qPerson'),qs=document.getElementById('qSrc'),qst=document.getElementById('qStatus');
+  const run=()=>{q={text:qt.value.trim(),person:qp.value,src:qs.value,status:qst.value};const t=q.text.toLowerCase();
+    const res=all().filter(i=>(!t||(i.title+' '+i.body+' '+TEAM[i.owner].n+' '+(i.blk||'')).toLowerCase().includes(t))&&(!q.person||i.owner===q.person)&&(!q.src||i.src===q.src)&&(!q.status||i.status===q.status)).map(withScore).sort((a,b)=>b.s-a.s);
+    document.getElementById('qCount').textContent=res.length?`${res.length} result${res.length>1?'s':''} across Slack, Jira, GitHub and Gmail, including done and snoozed items`:'';
+    const el=document.getElementById('results');
+    el.innerHTML=res.length?res.map((i,k)=>feedRow(i,k+1)).join(''):emptyBox('search_off','No results'+(q.text?' for "'+esc(q.text)+'"':''),'Check the spelling or clear a filter. Search covers titles, details, people and blockers.','<button class="btn sm" id="clearQ">Clear search</button>',true);
+    const c=document.getElementById('clearQ');if(c)c.onclick=()=>{q={text:'',person:'',src:'',status:''};search()};
+    document.getElementById('gq').value=q.text;};
+  qt.oninput=run;[qp,qs,qst].forEach(s=>s.onchange=run);run();qt.focus();
+}
+
+const scrim=document.getElementById('scrim'),drawer=document.getElementById('drawer');
+function openDrawer(id){
+  const b=item(id);if(!b){location.hash=lastBase;return}
+  const i=withScore(b);
+  const log=[[i.age,`${TEAM[b.owner].n} created this in ${SRC[i.src]}`]];
+  if(i.blk)log.push([Math.max(1,i.age-4),`Flagged blocked: ${i.blk}`]);
+  if(i.status==='done'&&!i.doneAt)log.push([Math.max(.5,i.age-1),'Completed']);
+  (i.log||[]).forEach(l=>log.push([(Date.now()-l[0])/36e5,l[1]]));log.sort((a,c)=>c[0]-a[0]);
+  const links=(i.links||[]).map(item).filter(Boolean);
+  drawer.innerHTML=`<div class="dbody"><div class="dtop"><div><span class="pill ${tone(i)}">${esc(reason(i))}</span><h2 id="dTitle">${esc(short(i))}</h2><p class="mono muted" style="margin:0">${esc(keyOf(i))} · Owner: ${esc(TEAM[i.owner].n)} · ${dueTxt(i.due)}${snoozed(i)?' · Snoozed':''}${i.status==='done'?' · Done':''}</p></div><button class="ib" id="dClose" aria-label="Close detail panel"><span class="ms" style="font-size:20px">close</span></button></div>
+   <div class="why"><div class="row-between"><span class="lbl"><span class="ms" style="font-size:16px">auto_awesome</span>Why WorkRadar ranked this</span><span class="mono muted" style="font-size:11px">Score ${i.s}${i.r.length?' ('+i.r.map(x=>esc(x[0].split(' ')[0])+' +'+x[1]).join(', ')+')':''}</span></div>
+    <p>${esc(i.body)}</p>${i.r.length?`<div class="badges">${i.r.map(x=>`<span class="pill t-n">${esc(x[0])} +${x[1]}</span>`).join('')}</div>`:''}
+    ${sampleFn?`<div><button class="btn sm" id="aiNext"><span class="ms" style="font-size:16px;color:var(--pri)">auto_awesome</span>Suggest next step</button></div><p class="ai" id="aiOut"></p>`:''}</div>
+   <div><h3 class="sub">Linked sources</h3><ul class="srcs"><li><a href="#item-${i.id}" aria-current="true"><span class="l"><span class="ms">${ICON[i.src]}</span>${esc(SRC[i.src])} · ${esc(keyOf(i))} (this item)</span></a></li>${links.map(l=>`<li><a href="#item-${l.id}"><span class="l"><span class="ms">${ICON[l.src]}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(SRC[l.src])} · ${esc(l.title)}</span></span><b>Open</b></a></li>`).join('')}</ul></div>
+   <div><h3 class="sub">Activity timeline</h3><ul class="tl">${log.map(l=>`<li><time>${ago(l[0])} ago</time>${esc(l[1])}</li>`).join('')}</ul></div></div>
+   <footer class="dfoot">${i.status==='done'?`<button class="btn" data-act="reopen" data-id="${i.id}">Reopen</button>`:`<div style="display:flex;gap:4px"><button class="btn" data-act="assign" data-id="${i.id}">Assign</button><button class="btn" data-act="${snoozed(i)?'unsnooze':'snooze'}" data-id="${i.id}">${snoozed(i)?'Unsnooze':'Snooze'}</button></div><button class="btn pri" data-act="done" data-id="${i.id}">Mark done</button>`}</footer>`;
+  scrim.classList.add('on');document.getElementById('dClose').onclick=closeDrawer;
+  const ai=document.getElementById('aiNext');
+  if(ai)ai.onclick=async()=>{const out=document.getElementById('aiOut');out.classList.add('on');out.textContent='Thinking...';ai.disabled=true;
+    const ctx={item:{title:i.title,source:SRC[i.src],owner:TEAM[i.owner].n,status:i.status,due:dueTxt(i.due),details:i.body,blocker:i.blk||null,signals:i.r.map(x=>x[0])},linked:links.map(l=>({title:l.title,source:SRC[l.src],owner:TEAM[l.owner].n,details:l.body}))};
+    try{const res=await sampleFn(`You help an engineering manager named Priya decide what to do about one work item. Using only this JSON, reply in plain text, no markdown: one sentence on what is really going on (connect the linked items), then one concrete next step Priya can take in under 5 minutes, naming the person. Max 60 words.\n\n${JSON.stringify(ctx)}`,{modelTier:'quick',onText:({text})=>{out.textContent=text}});out.textContent=res.text.trim()}
+    catch(e){out.textContent='AI suggestions are unavailable right now. The ranking reasons above still apply.'}
+    ai.disabled=false};
+}
+function closeDrawer(){scrim.classList.remove('on');if(location.hash.startsWith('#item-'))location.hash=lastBase}
+scrim.addEventListener('click',e=>{if(e.target===scrim)closeDrawer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&scrim.classList.contains('on')&&!document.getElementById('dlg').open)closeDrawer()});
+
+async function genBrief(){
+  const btn=document.getElementById('refresh'),txt=document.getElementById('sumTxt'),tag=document.getElementById('sumTag'),rt=document.getElementById('refreshTxt');
+  if(!txt)return;
+  if(!sampleFn){aiBrief=null;txt.style.opacity=.5;setTimeout(()=>{txt.textContent=quickBrief();txt.style.opacity=1;toast('Brief refreshed',false)},250);return}
+  btn.disabled=true;rt.textContent='Writing...';
+  const data={open:ranked().map(i=>({title:i.title,source:SRC[i.src],owner:TEAM[i.owner].n,status:i.status,due:dueTxt(i.due),score:i.s,why:i.r.map(x=>x[0]),waitingOnPriya:!!needsYou(i)})),doneToday:happened().map(i=>i.title)};
+  const prompt=`You are WorkRadar, an assistant for an engineering manager named Priya. Using only the JSON below, write her morning brief as one paragraph of 4 sentences, plain text, no markdown, no greeting. Sentence 1: the most important thing today and why. Sentence 2: who is blocked and on what. Sentence 3: what is waiting on Priya personally. Sentence 4: her fastest win this morning. Use names and ticket or PR numbers. Do not invent facts.\n\n${JSON.stringify(data)}`;
+  try{const res=await sampleFn(prompt,{modelTier:'quick',onText:({text})=>{txt.textContent=text}});aiBrief=res.text.trim();txt.textContent=aiBrief;tag.textContent='Written by Claude · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+  catch(e){txt.textContent=quickBrief();tag.textContent=e&&e.code==='rate_limited'?'AI busy · quick summary':'AI unavailable · quick summary';if(e&&e.code==='not_granted')sampleFn=null}
+  btn.disabled=false;rt.textContent='Refresh brief';
+}
+
+function act(kind,id){
+  const prev=JSON.stringify(over);const o=over[id]=over[id]||{};const t=keyOf(item(id));
+  const done=m=>{save();lastUndo=prev;toast(m,true);render()};
+  const stamp=x=>{o.log=[...(o.log||[]),[Date.now(),x]]};
+  if(kind==='done'){o.status='done';o.doneAt=Date.now();stamp('Marked done by Priya');done(`Marked done: ${t}`)}
+  else if(kind==='reopen'){const b=BASE.find(x=>x.id===id);o.status=b.status==='done'?'open':b.status;delete o.doneAt;stamp('Reopened by Priya');done(`Reopened: ${t}`)}
+  else if(kind==='unsnooze'){delete o.snooze;stamp('Unsnoozed by Priya');done(`Unsnoozed: ${t}`)}
+  else if(kind==='snooze')openDlg(`<h2>Snooze ${esc(t)} until</h2><button class="opt" data-sn="0"><span>1 hour</span><span class="mono muted">${new Date(Date.now()+36e5).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></button><button class="opt" data-sn="1"><span>Tomorrow</span><span class="mono muted">9:00 AM</span></button><button class="opt" data-sn="2"><span>Next week</span><span class="mono muted">${new Date(Date.now()+7*864e5).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}</span></button><button class="btn" data-close style="width:100%;margin-top:4px">Cancel</button>`,el=>{
+    el.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>{const k=+b.dataset.sn;let u;if(k===1){const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);u=d.getTime()}else u=Date.now()+(k===0?36e5:7*864e5);
+      o.snooze=u;stamp('Snoozed by Priya until '+new Date(u).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'}));closeDlg();done(`Snoozed: ${t}`)})});
+  else if(kind==='assign'){const cur=item(id).owner,load=u=>ranked().filter(x=>x.owner===u).length;
+    openDlg(`<h2>Assign ${esc(t)} to</h2>${Object.entries(TEAM).map(([k,v])=>`<button class="opt" data-as="${k}" ${k===cur?'aria-current="true"':''}><span><strong>${esc(v.n)}</strong> <span class="muted" style="font-size:12px">${v.r}</span></span><span class="mono muted">${k===cur?'Owner':load(k)+' open'}</span></button>`).join('')}<button class="btn" data-close style="width:100%;margin-top:4px">Cancel</button>`,el=>{
+    el.querySelectorAll('[data-as]').forEach(b=>b.onclick=()=>{const u=b.dataset.as;if(u===cur){closeDlg();return}o.owner=u;stamp(`Assigned to ${TEAM[u].n} by Priya`);closeDlg();done(`Assigned ${t} to ${TEAM[u].n}`)})})}
+}
+const dlg=document.getElementById('dlg'),dlgBody=document.getElementById('dlgBody');
+function openDlg(html,bind){dlgBody.innerHTML=html;dlgBody.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeDlg);bind(dlgBody);try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}}
+function closeDlg(){try{dlg.close()}catch(e){dlg.removeAttribute('open')}}
+dlg.addEventListener('click',e=>{if(e.target===dlg)closeDlg()});
+let tt;const toastEl=document.getElementById('toast'),undoBtn=document.getElementById('undo');
+function toast(m,undo){document.getElementById('toastMsg').textContent=m;undoBtn.hidden=!undo;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),5000)}
+undoBtn.onclick=()=>{if(lastUndo!=null){over=JSON.parse(lastUndo);lastUndo=null;save();render()}toastEl.classList.remove('on')};
+
+const V=document.getElementById('view');
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(a){e.preventDefault();act(a.dataset.act,+a.dataset.id);return}
+  const f=e.target.closest('[data-feed]');if(f){feedF=f.dataset.feed;render();return}
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='done'){q={text:'',person:'',src:'',status:'done'}}else feedF=g.dataset.go}
+  const m=e.target.closest('[data-mode]');if(m)setMode(m.dataset.mode);
+});
+function setMode(m){mode=m;aiBrief=null;document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));document.getElementById('banner').classList.toggle('on',m==='error');render()}
+document.getElementById('retry').onclick=()=>{const b=document.getElementById('retry');b.textContent='Retrying...';setTimeout(()=>{b.textContent='Retry sync';setMode('normal');toast('Jira synced. All sources are current.',false)},1200)};
+document.getElementById('reset').onclick=()=>{over={};aiBrief=null;vote=0;save();toast('Demo data reset',false);render()};
+document.getElementById('refresh').onclick=genBrief;
+document.getElementById('gSearch').addEventListener('submit',e=>{e.preventDefault();q={...q,text:document.getElementById('gq').value.trim()};if(location.hash==='#search')search();else location.hash='search'});
+
+function chrome(base){
+  const r=ranked(),y=r.filter(needsYou),bp=new Set(r.filter(isBlocked).map(i=>i.owner)).size;
+  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===base)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  document.getElementById('navFeed').textContent=r.length;document.getElementById('navBlocked').textContent=bp;
+  document.getElementById('squadMeta').textContent=`8 engineers · ${r.length} active items`;
+  const cnt={};all().filter(live).forEach(i=>cnt[i.src]=(cnt[i.src]||0)+1);
+  const unit={slack:'threads',jira:'tickets',github:'PRs',email:'emails'};
+  document.getElementById('srcList').innerHTML=Object.keys(SRC).map(k=>{const bad=mode==='error'&&k==='jira';return `<li><span style="display:flex;align-items:center;gap:4px"><span class="ms fill" style="font-size:15px;color:var(--${bad?'err':'ok'})">${bad?'error':'check_circle'}</span>${SRC[k]}</span><span class="mono" style="font-size:11px">${bad?'2h old':(cnt[k]||0)+' '+unit[k]}</span></li>`}).join('');
+  const T={dashboard:['Good morning, Priya',`${new Date().toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})} · ${y.length} items need you · ${bp} people blocked`],feed:['Priority feed',`${r.length} open items, ranked by urgency, blockers and whether they need you`],blocked:['Blocked people',`${bp} people waiting on someone or something`],search:['Search','Every item across all four tools, including done and snoozed']};
+  document.getElementById('hTitle').textContent=T[base][0];document.getElementById('hSub').textContent=T[base][1];
+  document.getElementById('refresh').hidden=base!=='dashboard';document.getElementById('gSearch').hidden=base==='search';
+}
+function render(){
+  const h=location.hash.slice(1)||'dashboard';const isItem=h.startsWith('item-');
+  const base=isItem?lastBase:(['dashboard','feed','blocked','search'].includes(h)?h:'dashboard');
+  chrome(base);
+  if(!(isItem&&base==='search'&&V.dataset.base==='search')){if(base==='feed')V.innerHTML=feedSection()+snoozedList();else if(base==='blocked')blockedView();else if(base==='search')search();else dashboard()}
+  V.dataset.base=base;
+  if(isItem)openDrawer(+h.slice(5));else scrim.classList.remove('on');
+}
+function snoozedList(){const sn=all().filter(snoozed).map(withScore);return sn.length?`<section><div class="feedhead"><div><h2>Snoozed</h2><p>Hidden from the feed until their time comes back</p></div></div><div class="card feed">${sn.map(i=>`<article><a class="fi" href="#item-${i.id}"><span class="ms muted" style="margin-top:2px">snooze</span><div><h3 class="ftitle" style="margin-top:0">${esc(short(i))}</h3><span class="mono muted">${esc(keyOf(i))} · back ${new Date(i.snooze).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}</span></div></a><div class="facts"><button class="btn sm" data-act="unsnooze" data-id="${i.id}">Unsnooze</button></div></article>`).join('')}</div></section>`:''}
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!h.startsWith('item-')){lastBase=['feed','blocked','search'].includes(h)?h:'dashboard';V.dataset.base='';window.scrollTo(0,0)}render()});
+{const h=location.hash.slice(1);if(['feed','blocked','search'].includes(h))lastBase=h}
+
+// ---- Ask WorkRadar agent ----
+const agentEl=document.getElementById('agent'),fab=document.getElementById('fab'),msgsEl=document.getElementById('msgs'),ain=document.getElementById('ain'),asend=document.getElementById('asend');
+let chat=[],busy=false;
+const SUGG=['What should I do first today?','Who is blocked and why?','What is waiting on me?','Summarize the refund incident','Assign PR #469 to Ravi'];
+function bubble(cls,text){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;msgsEl.appendChild(d);msgsEl.scrollTop=msgsEl.scrollHeight;return d}
+function renderSugg(){document.getElementById('sugg').innerHTML=chat.length>2?'':SUGG.map(t=>`<button type="button">${esc(t)}</button>`).join('')}
+function openAgent(){agentEl.classList.add('on');fab.hidden=true;fab.setAttribute('aria-expanded','true');
+  document.getElementById('agentMode').textContent=sampleFn?'Powered by Claude · can take actions':'Quick answers · sign in to Claude for full AI';
+  if(!msgsEl.childElementCount)bubble('a',"Hi Priya. I can see everything across Slack, Jira, GitHub and Gmail. Ask me what to focus on, who is blocked, or tell me to assign, snooze or close something.");
+  renderSugg();setTimeout(()=>ain.focus(),50)}
+function closeAgent(){agentEl.classList.remove('on');fab.hidden=false;fab.setAttribute('aria-expanded','false');fab.focus()}
+fab.onclick=openAgent;document.getElementById('agentClose').onclick=closeAgent;
+document.getElementById('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)ask(b.textContent)});
+document.getElementById('aform').addEventListener('submit',e=>{e.preventDefault();const t=ain.value.trim();if(t){ain.value='';ask(t)}});
+
+function findPerson(name){const n=String(name||'').toLowerCase().trim();if(!n)return null;if(/^(me|priya|myself)$/.test(n))return ME;return Object.keys(TEAM).find(k=>TEAM[k].n.toLowerCase()===n)||Object.keys(TEAM).find(k=>TEAM[k].n.toLowerCase().split(' ').some(w=>w===n.split(' ')[0]))||null}
+function findItem(ref){if(typeof ref==='number'||/^\d+$/.test(String(ref)))return item(+ref);const r=String(ref||'').toLowerCase();return all().find(i=>keyOf(i).toLowerCase()===r)||all().find(i=>i.title.toLowerCase().includes(r))||null}
+function agentApply(i,fn,msg){const prev=JSON.stringify(over);const o=over[i.id]=over[i.id]||{};fn(o);o.log=[...(o.log||[]),[Date.now(),msg+' (via Ask WorkRadar)']];save();lastUndo=prev;toast(msg,true);render();bubble('sys',msg)}
+const TOOLS=[
+ {name:'assign_item',description:'Reassign a work item to a team member. Use only when Priya explicitly asks to assign or reassign.',inputSchema:{type:'object',properties:{item:{type:'string',description:'Item id number or key such as "PR #469" or "PAY-1291"'},person:{type:'string',description:'Team member name'}},required:['item','person']},
+  execute:({item:r,person})=>{const i=findItem(r),u=findPerson(person);if(!i)throw new Error('No item matches '+r);if(!u)throw new Error('No team member named '+person);agentApply(i,o=>{o.owner=u},`Assigned ${keyOf(i)} to ${TEAM[u].n}`);return {ok:true,item:keyOf(i),owner:TEAM[u].n}}},
+ {name:'mark_done',description:'Mark a work item as done. Use only when Priya explicitly asks.',inputSchema:{type:'object',properties:{item:{type:'string'}},required:['item']},
+  execute:({item:r})=>{const i=findItem(r);if(!i)throw new Error('No item matches '+r);agentApply(i,o=>{o.status='done';o.doneAt=Date.now()},`Marked done: ${keyOf(i)}`);return {ok:true,item:keyOf(i)}}},
+ {name:'snooze_item',description:'Snooze a work item so it leaves the feed until later. Use only when Priya explicitly asks.',inputSchema:{type:'object',properties:{item:{type:'string'},until:{type:'string',enum:['1h','tomorrow','next_week']}},required:['item','until']},
+  execute:({item:r,until})=>{const i=findItem(r);if(!i)throw new Error('No item matches '+r);let u;if(until==='tomorrow'){const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);u=d.getTime()}else u=Date.now()+(until==='next_week'?7*864e5:36e5);agentApply(i,o=>{o.snooze=u},`Snoozed ${keyOf(i)} until ${new Date(u).toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}`);return {ok:true,item:keyOf(i)}}},
+ {name:'open_item',description:'Open the detail panel for an item so Priya can see it.',inputSchema:{type:'object',properties:{item:{type:'string'}},required:['item']},
+  execute:({item:r})=>{const i=findItem(r);if(!i)throw new Error('No item matches '+r);location.hash='item-'+i.id;return {ok:true,opened:keyOf(i)}}}
+];
+function snapshot(){return {today:new Date().toDateString(),team:Object.values(TEAM).map(t=>t.n+' ('+t.r+')'),openItemsRanked:ranked().map(i=>({id:i.id,key:keyOf(i),title:short(i),source:SRC[i.src],owner:TEAM[i.owner].n,status:i.status,due:dueTxt(i.due),score:i.s,why:i.r.map(x=>x[0]),waitingOnPriya:!!needsYou(i),details:i.body,linked:(i.links||[]).map(item).filter(Boolean).map(keyOf)})),doneToday:happened().map(i=>keyOf(i)+': '+short(i)),snoozed:all().filter(snoozed).map(keyOf)}}
+function localAnswer(t){const q=t.toLowerCase(),r=ranked();
+  const fmt=a=>a.map(i=>`• ${keyOf(i)}: ${short(i)} (${TEAM[i.owner].n}, ${(/^[A-Z][a-z]/.test(reason(i))?reason(i).charAt(0).toLowerCase()+reason(i).slice(1):reason(i))})`).join('\n');
+  if(!r.length)return 'All clear: nothing open needs action right now.';
+  if(/refund|482|1291|acme/.test(q))return 'Refund incident: PR #482 (Ravi) adds retry logic but has waited 3 days for review. It blocks PAY-1291, where about 140 refunds are stuck, which is driving the Acme Corp escalation in your inbox. Fastest fix: get a second reviewer on PR #482 today.';
+  if(/block|stuck/.test(q)){const b=r.filter(isBlocked);return b.length?`${new Set(b.map(i=>i.owner)).size} people are blocked:\n`+b.map(i=>`• ${TEAM[i.owner].n}: ${i.blk||'blocked'} (${keyOf(i)})`).join('\n'):'Nobody is blocked right now.'}
+  if(/waiting on me|need|my |\bme\b/.test(q)){const y=r.filter(needsYou);return `${y.length} items are waiting on you:\n`+fmt(y.slice(0,5))}
+  if(/happen|done|ship|closed/.test(q)){const h=happened();return `${h.length} items closed recently:\n`+h.slice(0,5).map(i=>`• ${keyOf(i)}: ${short(i)}`).join('\n')}
+  if(/assign|snooze|done|close/.test(q))return 'I can take actions when Claude is connected (sign in to Claude to use the full assistant). For now, use the Assign, Snooze and Mark done buttons on any item.';
+  return 'Start with these:\n'+fmt(r.slice(0,3));
+}
+async function ask(text){
+  if(busy)return;busy=true;asend.disabled=true;bubble('u',text);chat.push({role:'user',content:text});renderSugg();
+  const out=bubble('a','Thinking...');
+  if(!sampleFn){await new Promise(r=>setTimeout(r,350));const a=localAnswer(text);out.textContent=a;chat.push({role:'assistant',content:a});busy=false;asend.disabled=false;return}
+  const sys=`You are Ask WorkRadar, an assistant inside WorkRadar for Priya Sharma, engineering manager of the Payments & Checkout squad. Answer only from the JSON data below. Reply in plain text, no markdown headings or bold, at most 5 short sentences or a short list with "•" bullets. Name people and keys like PR #482 or PAY-1291. If something is not in the data, say so. Use the tools only when Priya clearly asks you to assign, snooze, close or open something, then confirm what you did in one sentence.\n\nCurrent data:\n${JSON.stringify(snapshot())}\n\nPriya asks: `;
+  const msgs=chat.slice(-10).map((m,k,arr)=>k===arr.length-1?{role:'user',content:sys+m.content}:m);
+  try{const res=await sampleFn(msgs,{modelTier:'default',cache:false,tools:TOOLS,onText:({text})=>{out.textContent=text;msgsEl.scrollTop=msgsEl.scrollHeight}});
+    const a=(res.text||'').trim()||'Done.';out.textContent=a;chat.push({role:'assistant',content:a})}
+  catch(e){const a=e&&e.code==='rate_limited'?'I am getting a lot of requests. Try again in a moment.':localAnswer(text);out.textContent=a;chat.push({role:'assistant',content:a});if(e&&e.code==='not_granted')sampleFn=null}
+  busy=false;asend.disabled=false;ain.focus();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&agentEl.classList.contains('on')&&!scrim.classList.contains('on'))closeAgent()});
+render();
+let tries=0;const hook=()=>{if(window.claude&&window.claude.use){window.claude.use('sample').then(s=>{if(s){sampleFn=s;if(location.hash.startsWith('#item-'))render()}}).catch(()=>{})}else if(++tries<10)setTimeout(hook,500)};hook();
+}
+</script>
+</body>
+</html>
